@@ -1,7 +1,24 @@
 {
   "name": "@jehanpatel/free-tier-cascade",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-runtime-dependency TypeScript SDK for cascading across free-tier OpenAI-compatible LLM APIs.",
+  "license": "MIT",
+  "keywords": [
+    "llm",
+    "ai",
+    "openai",
+    "fallback",
+    "cascade",
+    "rate-limit",
+    "free-tier",
+    "gemini",
+    "groq",
+    "cerebras",
+    "openrouter",
+    "mistral",
+    "typescript",
+    "zero-dependency"
+  ],
   "type": "module",
   "engines": {
     "node": ">=20.0.0"
@@ -23,7 +40,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "repository": {
     "type": "git",
