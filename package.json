@@ -30,7 +30,7 @@
     "url": "https://github.com/JehanPatel/free-tier-cascade.git"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",

@@ -1,9 +1,15 @@
-import { PRESET_BASE_URLS } from "./providers.js";
+import {
+  DEFAULT_PRESET_MODELS,
+  DEFAULT_PRESET_ORDER,
+  PRESET_BASE_URLS,
+  PRESET_ENV_VARS,
+} from "./providers.js";
 import {
   CascadeExhaustedError,
   type AttemptLog,
   type ChatRequest,
   type ChatResponse,
+  type FromEnvOptions,
   type ProviderConfig,
   type ProviderPreset,
 } from "./types.js";
@@ -105,6 +111,42 @@ export class CascadeRouter {
     }
     this.providers = [...providers];
     this.stateByKey = new Map<string, ProviderState>();
+  }
+
+  public static fromEnv(options: FromEnvOptions = {}): CascadeRouter {
+    const nodeProcess = (
+      globalThis as { process?: { env?: Record<string, string | undefined> } }
+    ).process;
+    const env: Record<string, string | undefined> = options.env ?? nodeProcess?.env ?? {};
+    const order: readonly ProviderPreset[] = options.order ?? DEFAULT_PRESET_ORDER;
+    const providers: ProviderConfig[] = [];
+
+    for (const preset of order) {
+      const envVar: string = PRESET_ENV_VARS[preset];
+      const rawKey: string | undefined = env[envVar];
+      const apiKey: string | undefined = rawKey?.trim();
+      if (!apiKey) {
+        continue;
+      }
+
+      providers.push({
+        ...options.defaults,
+        name: preset,
+        apiKey,
+        model: options.models?.[preset] ?? DEFAULT_PRESET_MODELS[preset],
+      });
+    }
+
+    if (providers.length === 0) {
+      const expected: string = order
+        .map((preset: ProviderPreset): string => PRESET_ENV_VARS[preset])
+        .join(", ");
+      throw new Error(
+        `CascadeRouter.fromEnv() found no API keys. Set at least one of: ${expected}`,
+      );
+    }
+
+    return new CascadeRouter(providers);
   }
 
   public async chat(request: ChatRequest): Promise<ChatResponse> {

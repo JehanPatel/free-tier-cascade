@@ -5,36 +5,50 @@ Zero-runtime-dependency TypeScript SDK that cascades chat completion requests ac
 - Uses only native `fetch`, `AbortSignal.timeout`, and standard Web/Node built-ins.
 - Dual ESM (`.js` + `.d.ts`) and CommonJS (`.cjs` + `.d.cts`) build targeting Node 20+.
 
-## Built-in Presets
+## Installation
 
-| Preset | Base URL |
-| --- | --- |
-| `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| `groq` | `https://api.groq.com/openai/v1` |
-| `cerebras` | `https://api.cerebras.ai/v1` |
-| `openrouter` | `https://openrouter.ai/api/v1` |
-| `mistral` | `https://api.mistral.ai/v1` |
-
-Custom OpenAI-compatible providers are also supported by setting `baseUrl` (and optional `headers`).
-
-## Installation (GitHub Packages)
-
-Create a GitHub Personal Access Token (classic) with the `read:packages` scope and set it in your environment as `NPM_TOKEN`.
-
-Add a `.npmrc` file in the consuming project (or your home directory):
-
-```ini
-@jehanpatel:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
-```
-
-Then install the package:
+### Option 1: npmjs.org (recommended — no token or `.npmrc` needed)
 
 ```bash
 npm install @jehanpatel/free-tier-cascade
 ```
 
-## Usage
+### Option 2: GitHub Packages
+
+Run this one-time command (PowerShell) with a classic GitHub PAT that has `read:packages`:
+
+```powershell
+Set-Content .npmrc "@jehanpatel:registry=https://npm.pkg.github.com`n//npm.pkg.github.com/:_authToken=`${NPM_TOKEN}"
+$env:NPM_TOKEN = "<your-read-packages-pat>"
+npm install @jehanpatel/free-tier-cascade
+```
+
+## Quick Start (`fromEnv`)
+
+Set whichever API keys you have in your environment (`GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`) — any missing ones are skipped automatically:
+
+```ts
+import { CascadeRouter } from "@jehanpatel/free-tier-cascade";
+
+const router = CascadeRouter.fromEnv();
+const res = await router.chat({
+  messages: [{ role: "user", content: "Summarize rate limiting in one sentence." }],
+});
+
+console.log(`[${res.provider}/${res.model}] ${res.content}`);
+```
+
+You can also customize order, models, or shared defaults:
+
+```ts
+const router = CascadeRouter.fromEnv({
+  order: ["groq", "gemini", "openrouter"],
+  models: { groq: "llama-3.3-70b-versatile" },
+  defaults: { timeoutMs: 15_000, cooldownMs: 60_000 },
+});
+```
+
+## Explicit Configuration
 
 ```ts
 import { CascadeExhaustedError, CascadeRouter } from "@jehanpatel/free-tier-cascade";
@@ -81,6 +95,18 @@ try {
 }
 ```
 
+## Built-in Presets
+
+| Preset | Env Var | Default Model | Base URL |
+| --- | --- | --- | --- |
+| `gemini` | `GEMINI_API_KEY` | `gemini-2.0-flash` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `groq` | `GROQ_API_KEY` | `llama-3.1-8b-instant` | `https://api.groq.com/openai/v1` |
+| `cerebras` | `CEREBRAS_API_KEY` | `llama3.1-8b` | `https://api.cerebras.ai/v1` |
+| `openrouter` | `OPENROUTER_API_KEY` | `meta-llama/llama-3.1-8b-instruct:free` | `https://openrouter.ai/api/v1` |
+| `mistral` | `MISTRAL_API_KEY` | `mistral-small-latest` | `https://api.mistral.ai/v1` |
+
+Custom OpenAI-compatible providers are also supported by setting `baseUrl` (and optional `headers`).
+
 ## Local Development
 
 Building requires Node `^22.18.0 || ^24.11.0 || >=26.0.0` (due to `tsdown`). The published library runs on Node 20+.
@@ -94,8 +120,13 @@ npm test
 
 ## Publishing a Release
 
-The workflow in [.github/workflows/publish.yml](.github/workflows/publish.yml) publishes automatically to GitHub Packages when a GitHub Release is published.
+The workflow in [.github/workflows/publish.yml](.github/workflows/publish.yml) publishes automatically to **both** public npmjs.org and GitHub Packages when a GitHub Release is published.
 
-1. Bump `version` in `package.json` and commit/push to GitHub (e.g., `npm version patch`).
+- **GitHub Packages** works out of the box using `GITHUB_TOKEN`.
+- **npmjs.org** requires a one-time setup: create a free npm account with username `jehanpatel`, then either enable **Trusted Publishing** for `JehanPatel/free-tier-cascade` (`publish.yml`) on npmjs.com, **or** add an `NPM_TOKEN` (granular access token with publish permission) to your GitHub repo secrets.
+
+To release:
+
+1. Bump `version` in `package.json` and commit (e.g., `npm version patch`).
 2. Push the tag: `git push --follow-tags`.
-3. Create and publish a GitHub Release for that tag on GitHub — Actions will run `npm ci`, `typecheck`, `build`, `test`, and `npm publish`.
+3. Create and publish a GitHub Release for that tag — Actions publishes to both registries.

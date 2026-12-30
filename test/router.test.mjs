@@ -221,4 +221,51 @@ describe("CascadeRouter", () => {
     assert.equal(second.content, "from custom b");
     assert.equal(captured.length, 3);
   });
+
+  it("fromEnv auto-detects set keys, respects order/models/defaults, and skips blanks", async () => {
+    const captured = [];
+    globalThis.fetch = async (url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      captured.push({ url: String(url), model: body.model, auth: init?.headers?.Authorization });
+      if (String(url).includes("api.mistral.ai")) {
+        return new Response("limited", { status: 429 });
+      }
+      return jsonResponse(completionBody("from groq env"));
+    };
+
+    const router = CascadeRouter.fromEnv({
+      env: {
+        GEMINI_API_KEY: "   ",
+        GROQ_API_KEY: "groq-secret",
+        MISTRAL_API_KEY: "mistral-secret",
+      },
+      order: ["mistral", "gemini", "groq"],
+      models: { groq: "llama-3.3-70b-versatile" },
+      defaults: { rpm: 5 },
+    });
+
+    const res = await router.chat({
+      messages: [{ role: "user", content: "hello env" }],
+    });
+
+    assert.equal(res.provider, "groq");
+    assert.equal(res.model, "llama-3.3-70b-versatile");
+    assert.equal(res.content, "from groq env");
+    assert.deepEqual(
+      captured.map((c) => c.url),
+      [
+        "https://api.mistral.ai/v1/chat/completions",
+        "https://api.groq.com/openai/v1/chat/completions",
+      ],
+    );
+    assert.equal(captured[0].auth, "Bearer mistral-secret");
+    assert.equal(captured[1].auth, "Bearer groq-secret");
+  });
+
+  it("fromEnv throws a clear error when no API keys are present", () => {
+    assert.throws(
+      () => CascadeRouter.fromEnv({ env: { GEMINI_API_KEY: "" } }),
+      /GEMINI_API_KEY.*GROQ_API_KEY.*CEREBRAS_API_KEY.*OPENROUTER_API_KEY.*MISTRAL_API_KEY/,
+    );
+  });
 });

@@ -57,6 +57,17 @@ export interface ChatResponse {
   raw: unknown;
 }
 
+export interface FromEnvOptions {
+  /** Custom env record; defaults to `globalThis.process?.env`. */
+  env?: Record<string, string | undefined>;
+  /** Override the cascade order of built-in presets. */
+  order?: readonly ProviderPreset[];
+  /** Override the default model for specific presets. */
+  models?: Partial<Record<ProviderPreset, string>>;
+  /** Optional defaults applied to every auto-detected provider. */
+  defaults?: Partial<Pick<ProviderConfig, "rpm" | "rpd" | "cooldownMs" | "timeoutMs">>;
+}
+
 export class CascadeExhaustedError extends Error {
   public readonly attempts: AttemptLog[];
 
