@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a new preset, option, or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the API, preset, or behavior you'd like to see.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Compatibility check
+      options:
+        - label: This feature can be implemented with zero runtime dependencies.
